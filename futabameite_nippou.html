@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="フタバ日報">
+<meta name="mobile-web-app-capable" content="yes">
+<title>フタバメイト 日報</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green: #1a7a5e; --green-light: #e8f5f1;
+  --blue: #1a5fa0;  --blue-light: #e6f0fb;
+  --amber: #b05a00; --amber-light: #fef3e2;
+  --red: #c0392b;   --red-light: #fdecea;
+  --gray: #f5f5f5;  --gray2: #ebebeb;
+  --text: #1a1a1a;  --text2: #555; --text3: #999;
+  --border: #e0e0e0; --white: #ffffff;
+  --radius: 14px; --radius-sm: 8px;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: #f0f2f5; font-family: 'Noto Sans JP', sans-serif; color: var(--text); }
+
+.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: var(--white); border-bottom: 1px solid var(--border); }
+.nav-inner { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; height: 56px; }
+.nav-title { font-size: 16px; font-weight: 700; color: var(--green); }
+.nav-sub { font-size: 11px; color: var(--text3); }
+.nav-date { font-size: 12px; color: var(--text2); background: var(--gray); padding: 4px 8px; border-radius: 6px; }
+
+.tab-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 100; background: var(--white); border-top: 1px solid var(--border); display: flex; padding-bottom: env(safe-area-inset-bottom); }
+.tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 4px; cursor: pointer; gap: 3px; }
+.tab-icon { font-size: 22px; }
+.tab-label { font-size: 10px; color: var(--text3); font-weight: 500; }
+.tab-item.active .tab-label { color: var(--green); font-weight: 700; }
+
+.main { padding: 72px 0 88px; }
+.page { display: none; }
+.page.active { display: block; }
+
+.section-header { padding: 20px 16px 8px; }
+.section-header h2 { font-size: 12px; font-weight: 700; color: var(--text3); letter-spacing: 0.06em; }
+
+.card { background: var(--white); margin: 0 12px 12px; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.card-header { padding: 14px 16px 10px; border-bottom: 1px solid var(--gray2); display: flex; align-items: center; gap: 8px; }
+.card-header-icon { font-size: 18px; }
+.card-header-title { font-size: 14px; font-weight: 700; }
+.card-body { padding: 14px 16px; }
+
+.field { margin-bottom: 14px; }
+.field:last-child { margin-bottom: 0; }
+.field label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 6px; }
+.field input[type=text], .field input[type=number], .field input[type=date], .field select, .field textarea {
+  width: 100%; padding: 12px 14px; font-size: 16px; border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm); background: var(--white); color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif; -webkit-appearance: none; appearance: none;
+}
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--green); }
+.field textarea { resize: none; min-height: 80px; line-height: 1.6; }
+.select-wrap { position: relative; }
+.select-wrap::after { content: '▾'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--text3); pointer-events: none; }
+.select-wrap select { padding-right: 28px; }
+
+.num-grid { display: grid; gap: 10px; }
+.num-grid-2 { grid-template-columns: 1fr 1fr; }
+.num-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+.num-cell { background: var(--gray); border-radius: var(--radius-sm); padding: 10px 12px; }
+.num-cell label { font-size: 11px; color: var(--text2); margin-bottom: 6px; display: block; font-weight: 500; }
+.num-cell input { width: 100%; border: none; background: transparent; font-size: 22px; font-weight: 700; color: var(--text); text-align: center; font-family: 'Noto Sans JP', sans-serif; padding: 0; }
+.num-cell input:focus { outline: none; }
+
+.radio-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { padding: 9px 14px; border: 1.5px solid var(--border); border-radius: 99px; font-size: 13px; font-weight: 500; color: var(--text2); cursor: pointer; user-select: none; background: var(--white); }
+.chip.sel-ok     { border-color: var(--green); background: var(--green-light); color: var(--green); }
+.chip.sel-warn   { border-color: var(--amber); background: var(--amber-light); color: var(--amber); }
+.chip.sel-danger { border-color: var(--red);   background: var(--red-light);   color: var(--red); }
+
+.absent-item { background: var(--gray); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 8px; }
+.absent-row { display: grid; grid-template-columns: 1fr 1fr 32px; gap: 8px; align-items: center; }
+.absent-row input, .absent-row select { border: 1.5px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 14px; background: var(--white); color: var(--text); font-family: 'Noto Sans JP', sans-serif; -webkit-appearance: none; width: 100%; }
+.del-btn { width: 32px; height: 32px; border: none; background: var(--red-light); border-radius: 8px; color: var(--red); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.add-absent-btn { width: 100%; padding: 10px; border: 1.5px dashed var(--border); border-radius: var(--radius-sm); background: transparent; font-size: 13px; color: var(--text3); cursor: pointer; font-family: 'Noto Sans JP', sans-serif; margin-top: 4px; }
+
+.ftag { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+.ftag-day     { background: var(--green-light); color: var(--green); }
+.ftag-nursing { background: var(--blue-light);  color: var(--blue); }
+.ftag-sun     { background: var(--amber-light); color: var(--amber); }
+
+.diff-box { padding: 10px 12px; border-radius: var(--radius-sm); margin-bottom: 14px; font-size: 13px; font-weight: 500; display: none; }
+
+.submit-btn { margin: 0 12px 12px; width: calc(100% - 24px); padding: 16px; background: var(--green); color: var(--white); border: none; border-radius: var(--radius); font-size: 16px; font-weight: 700; cursor: pointer; font-family: 'Noto Sans JP', sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 16px rgba(26,122,94,0.3); }
+.submit-btn:active { opacity: 0.85; }
+.submit-btn:disabled { background: var(--text3); box-shadow: none; }
+
+.success-box { margin: 0 12px 12px; background: var(--green-light); border: 1.5px solid var(--green); border-radius: var(--radius); padding: 20px 16px; display: none; text-align: center; }
+.success-box .icon { font-size: 40px; margin-bottom: 8px; }
+.success-box .msg { font-size: 16px; font-weight: 700; color: var(--green); }
+.success-box .sub { font-size: 12px; color: var(--text2); margin-top: 6px; line-height: 1.6; }
+.reset-btn { margin-top: 12px; padding: 10px 20px; border: 1.5px solid var(--green); border-radius: 99px; background: transparent; color: var(--green); font-size: 13px; font-weight: 700; cursor: pointer; font-family: 'Noto Sans JP', sans-serif; }
+
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 12px 12px; }
+.stat-box { background: var(--white); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+.stat-box-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+.stat-box-value { font-size: 26px; font-weight: 700; }
+.fac-row { padding: 12px 0; border-bottom: 1px solid var(--gray2); display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.fac-row:last-child { border-bottom: none; }
+.fac-sub { font-size: 12px; color: var(--text3); margin-top: 4px; line-height: 1.6; }
+.badge { padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+.badge-ok   { background: #e8f5e9; color: #2e7d32; }
+.badge-warn { background: var(--amber-light); color: var(--amber); }
+.badge-err  { background: var(--red-light); color: var(--red); }
+.empty-msg { text-align: center; color: var(--text3); font-size: 13px; padding: 32px 0; }
+
+.info-box { background: var(--gray); border-radius: var(--radius-sm); padding: 14px; font-size: 12px; line-height: 2; color: var(--text2); }
+.save-btn { width: 100%; padding: 13px; background: var(--green); color: var(--white); border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 700; cursor: pointer; font-family: 'Noto Sans JP', sans-serif; margin-top: 8px; }
+.divider { border: none; border-top: 1px solid var(--gray2); margin: 12px 0; }
+
+.toast { position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%) translateY(20px); background: #222; color: #fff; padding: 10px 20px; border-radius: 99px; font-size: 13px; opacity: 0; transition: all 0.3s; pointer-events: none; white-space: nowrap; z-index: 200; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="nav-inner">
+    <div>
+      <div class="nav-title">🌿 フタバメイト</div>
+      <div class="nav-sub">施設長日報システム</div>
+    </div>
+    <div class="nav-date" id="navDate"></div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- 日報入力 -->
+  <div class="page active" id="pageReport">
+
+    <div class="section-header"><h2>基本情報</h2></div>
+    <div class="card">
+      <div class="card-body">
+        <div class="field">
+          <label>報告日</label>
+          <input type="date" id="reportDate">
+        </div>
+        <div class="field">
+          <label>施設名</label>
+          <div class="select-wrap">
+            <select id="facilityName" onchange="onFacilityChange()">
+              <option value="">施設を選択してください</option>
+              <option value="デイサービスポトス">デイサービスポトス</option>
+              <option value="ナーシングホームポトス">ナーシングホームポトス</option>
+              <option value="サンリスタひいらぎ">サンリスタひいらぎ</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>施設長名</label>
+          <input type="text" id="managerName" placeholder="例：山田 太郎">
+        </div>
+      </div>
+    </div>
+
+    <!-- デイサービスポトス -->
+    <div id="secDay" style="display:none;">
+      <div class="section-header"><h2><span class="ftag ftag-day">デイサービスポトス</span></h2></div>
+      <div class="card">
+        <div class="card-header"><span class="card-header-icon">👥</span><span class="card-header-title">本日の利用者数</span></div>
+        <div class="card-body">
+          <div class="num-grid num-grid-3">
+            <div class="num-cell"><label>定員数</label><input type="number" id="ds_cap" min="0" inputmode="numeric" placeholder="0"></div>
+            <div class="num-cell"><label>利用者数</label><input type="number" id="ds_act" min="0" inputmode="numeric" placeholder="0"></div>
+            <div class="num-cell"><label>キャンセル</label><input type="number" id="ds_can" min="0" inputmode="numeric" value="0"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ナーシングホームポトス -->
+    <div id="secNursing" style="display:none;">
+      <div class="section-header"><h2><span class="ftag ftag-nursing">ナーシングホームポトス</span></h2></div>
+      <div class="card">
+        <div class="card-header"><span class="card-header-icon">🏠</span><span class="card-header-title">入居・利用状況</span></div>
+        <div class="card-body">
+          <div class="num-grid num-grid-2" style="margin-bottom:10px;">
+            <div class="num-cell"><label>住宅型 定員</label><input type="number" id="nh_cap" min="0" inputmode="numeric" placeholder="0"></div>
+            <div class="num-cell"><label>入居者数</label><input type="number" id="nh_res" min="0" inputmode="numeric" placeholder="0"></div>
+          </div>
+          <div class="num-grid num-grid-2">
+            <div class="num-cell"><label>訪問介護（件）</label><input type="number" id="nh_kai" min="0" inputmode="numeric" placeholder="0"></div>
+            <div class="num-cell"><label>訪問看護（件）</label><input type="number" id="nh_kan" min="0" inputmode="numeric" placeholder="0"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- サンリスタひいらぎ -->
+    <div id="secSunrista" style="display:none;">
+      <div class="section-header"><h2><span class="ftag ftag-sun">サンリスタひいらぎ</span></h2></div>
+      <div class="card">
+        <div class="card-header"><span class="card-header-icon">🏠</span><span class="card-header-title">入居・利用状況</span></div>
+        <div class="card-body">
+          <div class="num-grid num-grid-2" style="margin-bottom:10px;">
+            <div class="num-cell"><label>住宅型 定員</label><input type="number" id="sr_cap" min="0" inputmode="numeric" placeholder="0"></div>
+            <div class="num-cell"><label>入居者数</label><input type="number" id="sr_res" min="0" inputmode="numeric" placeholder="0"></div>
+          </div>
+          <div class="num-grid num-grid-2">
+            <div class="num-cell"><label>訪問介護（件）</label><input type="number" id="sr_kai" min="0" inputmode="numeric" placeholder="0"></div>
+            <div class="num-cell"><label>訪問看護（件）</label><input type="number" id="sr_kan" min="0" inputmode="numeric" placeholder="0"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- スタッフ -->
+    <div class="section-header"><h2>スタッフ状況</h2></div>
+    <div class="card">
+      <div class="card-header"><span class="card-header-icon">👤</span><span class="card-header-title">出勤・欠勤</span></div>
+      <div class="card-body">
+        <div class="num-grid num-grid-2" style="margin-bottom:14px;">
+          <div class="num-cell"><label>本日出勤数</label><input type="number" id="st_act" min="0" inputmode="numeric" placeholder="0"></div>
+          <div class="num-cell"><label>欠勤人数</label><input type="number" id="st_abs" min="0" inputmode="numeric" value="0" oninput="syncAbsent(this.value)"></div>
+        </div>
+        <div id="absentSection" style="display:none;">
+          <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:8px;">欠勤者の詳細</div>
+          <div id="absentList"></div>
+          <button class="add-absent-btn" onclick="addAbsent()">＋ 欠勤者を追加</button>
+          <div class="divider"></div>
+        </div>
+        <div style="font-size:12px;font-weight:500;color:var(--text2);margin-bottom:8px;">欠員の対応状況</div>
+        <div class="radio-row" id="grpHandling">
+          <span class="chip sel-ok" onclick="pickChip(this,'grpHandling')">問題なし</span>
+          <span class="chip"        onclick="pickChip(this,'grpHandling')">代替スタッフ対応</span>
+          <span class="chip"        onclick="pickChip(this,'grpHandling')">サービス縮小</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 健康 -->
+    <div class="section-header"><h2>利用者の健康・特記事項</h2></div>
+    <div class="card">
+      <div class="card-header"><span class="card-header-icon">🩺</span><span class="card-header-title">健康状態</span></div>
+      <div class="card-body">
+        <div class="field">
+          <label>体調不良・受診対応があった利用者数</label>
+          <input type="number" id="health_n" min="0" inputmode="numeric" value="0" style="max-width:120px;">
+        </div>
+        <div class="field">
+          <label>特記事項</label>
+          <textarea id="health_note" placeholder="体調変化・家族対応など。特になし の場合は空欄で可"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- ヒヤリハット -->
+    <div class="section-header"><h2>ヒヤリハット・事故</h2></div>
+    <div class="card">
+      <div class="card-header"><span class="card-header-icon">⚠️</span><span class="card-header-title">報告</span></div>
+      <div class="card-body">
+        <div class="radio-row" id="grpIncident" style="margin-bottom:12px;">
+          <span class="chip sel-ok"  onclick="pickChip(this,'grpIncident'); showEl('incidentDetail',false)">なし</span>
+          <span class="chip"         onclick="pickChip(this,'grpIncident'); showEl('incidentDetail',true)">ヒヤリハット</span>
+          <span class="chip"         onclick="pickChip(this,'grpIncident'); showEl('incidentDetail',true)">事故あり</span>
+        </div>
+        <div class="field" id="incidentDetail" style="display:none;">
+          <label>内容・対応経過</label>
+          <textarea id="incident_note" placeholder="発生時刻・当事者・状況・対応を記入"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- 売上 -->
+    <div class="section-header"><h2>売上・請求関連</h2></div>
+    <div class="card">
+      <div class="card-header"><span class="card-header-icon">💴</span><span class="card-header-title">月次売上</span></div>
+      <div class="card-body">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:10px;">変化があったときだけ更新してください</div>
+        <div class="num-grid num-grid-2" style="margin-bottom:10px;">
+          <div class="num-cell"><label>前月実績（円）</label><input type="number" id="sales_prev" min="0" inputmode="numeric" placeholder="0" oninput="updateDiff()"></div>
+          <div class="num-cell"><label>今月見込み（円）</label><input type="number" id="sales_fore" min="0" inputmode="numeric" placeholder="0" oninput="updateDiff()"></div>
+        </div>
+        <div class="diff-box" id="diffBox"></div>
+        <div class="field">
+          <label>未収・督促件数</label>
+          <input type="number" id="unpaid" min="0" inputmode="numeric" value="0" style="max-width:120px;">
+        </div>
+        <div class="field">
+          <label>特記事項（新規契約・解約など）</label>
+          <textarea id="sales_note" placeholder="新規契約、解約など"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- 総括 -->
+    <div class="section-header"><h2>総括・申し送り・相談</h2></div>
+    <div class="card">
+      <div class="card-header"><span class="card-header-icon">📝</span><span class="card-header-title">社長へのメッセージ</span></div>
+      <div class="card-body">
+        <div class="field">
+          <textarea id="summary_note" style="min-height:100px;" placeholder="相談・報告したいことを自由に記入してください"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- 振り返り -->
+    <div class="section-header"><h2>今日の振り返り</h2></div>
+    <div class="card">
+      <div class="card-header"><span class="card-header-icon">😊</span><span class="card-header-title">よかったこと</span></div>
+      <div class="card-body">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">今日うまくいったこと・嬉しかったこと・スタッフや利用者様に感謝したいことなど</div>
+        <div class="field">
+          <textarea id="good_note" style="min-height:100px;" placeholder="例：〇〇さんが笑顔で帰られた、スタッフが自主的に動いてくれた　など"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-header-icon">💭</span><span class="card-header-title">改善したいこと・気になったこと</span></div>
+      <div class="card-body">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">改善すべきこと・イラッとしたこと・もやもやしたことも正直に。ここだけの話でOKです。</div>
+        <div class="field">
+          <textarea id="improve_note" style="min-height:100px;" placeholder="例：引き継ぎが雑だった、〇〇の対応に困った、備品が足りない　など"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <button class="submit-btn" id="submitBtn" onclick="submitReport()">
+      <span>📤</span><span>日報を送信する</span>
+    </button>
+
+    <div class="success-box" id="successBox">
+      <div class="icon">✅</div>
+      <div class="msg">送信完了しました！</div>
+      <div class="sub" id="successSub"></div>
+      <button class="reset-btn" onclick="resetForm()">続けて別の施設を入力する</button>
+    </div>
+
+    <div style="height:8px;"></div>
+  </div>
+
+  <!-- 経営サマリー -->
+  <div class="page" id="pageSummary">
+    <div class="section-header"><h2>本日の全施設状況</h2></div>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="stat-box-label">利用者合計</div><div class="stat-box-value" id="sum_u">—</div></div>
+      <div class="stat-box"><div class="stat-box-label">欠勤者合計</div><div class="stat-box-value" id="sum_a">—</div></div>
+      <div class="stat-box"><div class="stat-box-label">事故・ヒヤリ</div><div class="stat-box-value" id="sum_i">—</div></div>
+      <div class="stat-box"><div class="stat-box-label">今月見込み合計</div><div class="stat-box-value" id="sum_s" style="font-size:16px;padding-top:6px;">—</div></div>
+    </div>
+    <div class="section-header"><h2>施設別 提出状況</h2></div>
+    <div class="card">
+      <div class="card-body" id="facList">
+        <div class="empty-msg">まだ日報が提出されていません</div>
+      </div>
+    </div>
+    <div style="height:8px;"></div>
+  </div>
+
+  <!-- 設定 -->
+  <div class="page" id="pageSettings">
+    <div class="section-header"><h2>Googleスプレッドシート連携</h2></div>
+    <div class="card">
+      <div class="card-header"><span class="card-header-icon">🔗</span><span class="card-header-title">GAS デプロイURL</span></div>
+      <div class="card-body">
+        <div style="font-size:13px;line-height:1.8;color:var(--text2);margin-bottom:14px;">
+          Google Apps Script をデプロイして発行された<br>
+          <strong>ウェブアプリのURL</strong> を貼り付けてください。<br>
+          設定すると送信データが自動でスプレッドシートに記録されます。
+        </div>
+        <div class="field">
+          <label>デプロイURL</label>
+          <input type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/..." style="font-size:13px;">
+        </div>
+        <button class="save-btn" onclick="saveGasUrl()">URLを保存する</button>
+        <div id="gasStatus" style="margin-top:10px;font-size:13px;color:var(--text3);text-align:center;"></div>
+        <div class="divider"></div>
+        <div class="info-box">
+          <strong>設定手順</strong><br>
+          1. Googleスプレッドシートを新規作成<br>
+          2. 「拡張機能」→「Apps Script」を開く<br>
+          3. gas_nippou.js の内容を貼り付けて保存<br>
+          4. 「デプロイ」→「新しいデプロイ」<br>
+          5. 種類：ウェブアプリ／アクセス：全員<br>
+          6. 発行されたURLをここに貼り付ける
+        </div>
+      </div>
+    </div>
+    <div style="height:8px;"></div>
+  </div>
+
+</div>
+
+<!-- タブバー -->
+<div class="tab-bar">
+  <div class="tab-item active" onclick="switchPage('Report',0)">
+    <span class="tab-icon">📝</span><span class="tab-label">日報入力</span>
+  </div>
+  <div class="tab-item" onclick="switchPage('Summary',1)">
+    <span class="tab-icon">📊</span><span class="tab-label">経営サマリー</span>
+  </div>
+  <div class="tab-item" onclick="switchPage('Settings',2)">
+    <span class="tab-icon">⚙️</span><span class="tab-label">設定</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let reports = [];
+let today = new Date();
+document.getElementById('reportDate').value = today.toLocaleDateString('sv-SE');
+document.getElementById('navDate').textContent = today.toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'});
+
+function switchPage(name, idx){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-item').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page'+name).classList.add('active');
+  document.querySelectorAll('.tab-item')[idx].classList.add('active');
+  if(name==='Summary')  renderSummary();
+  if(name==='Settings') loadGasUrl();
+  window.scrollTo(0,0);
+}
+
+function onFacilityChange(){
+  let fac = document.getElementById('facilityName').value;
+  document.getElementById('secDay').style.display      = fac==='デイサービスポトス'     ?'block':'none';
+  document.getElementById('secNursing').style.display  = fac==='ナーシングホームポトス' ?'block':'none';
+  document.getElementById('secSunrista').style.display = fac==='サンリスタひいらぎ'    ?'block':'none';
+}
+
+function syncAbsent(val){
+  let n=parseInt(val)||0;
+  document.getElementById('absentSection').style.display=n>0?'block':'none';
+  let list=document.getElementById('absentList');
+  while(list.querySelectorAll('.absent-item').length < n) addAbsent();
+  list.querySelectorAll('.absent-item').forEach((el,i)=>el.style.display=i<n?'block':'none');
+}
+function addAbsent(){
+  let el=document.createElement('div');
+  el.className='absent-item';
+  el.innerHTML=`<div class="absent-row">
+    <input type="text" placeholder="氏名">
+    <select><option value="">理由</option><option>病欠（本人）</option><option>病欠（家族介護）</option><option>有給休暇</option><option>無断欠勤</option><option>慶弔休暇</option><option>その他</option></select>
+    <button class="del-btn" onclick="delAbsent(this)">×</button>
+  </div>`;
+  document.getElementById('absentList').appendChild(el);
+}
+function delAbsent(btn){
+  btn.closest('.absent-item').remove();
+  let cnt=document.getElementById('absentList').querySelectorAll('.absent-item').length;
+  document.getElementById('st_abs').value=cnt;
+  document.getElementById('absentSection').style.display=cnt>0?'block':'none';
+}
+function getAbsentList(){
+  let out=[];
+  document.querySelectorAll('#absentList .absent-item').forEach(el=>{
+    if(el.style.display==='none') return;
+    let name=el.querySelector('input').value.trim();
+    let reason=el.querySelector('select').value;
+    if(name) out.push({name, reason:reason||'未記入'});
+  });
+  return out;
+}
+
+function pickChip(el, gid){
+  document.querySelectorAll('#'+gid+' .chip').forEach(c=>c.className='chip');
+  let t=el.textContent;
+  el.classList.add(t==='なし'||t==='問題なし'?'sel-ok':t==='事故あり'?'sel-danger':'sel-warn');
+}
+function getChip(gid){
+  let el=document.querySelector('#'+gid+' .chip.sel-ok,#'+gid+' .chip.sel-warn,#'+gid+' .chip.sel-danger');
+  return el?el.textContent:'';
+}
+function showEl(id, show){ document.getElementById(id).style.display=show?'block':'none'; }
+
+function updateDiff(){
+  let prev=parseInt(document.getElementById('sales_prev').value)||0;
+  let fore=parseInt(document.getElementById('sales_fore').value)||0;
+  let box=document.getElementById('diffBox');
+  if(!prev&&!fore){ box.style.display='none'; return; }
+  let diff=fore-prev;
+  let pct=prev>0?' ('+( diff>=0?'+':'')+Math.round(diff/prev*100)+'%)':'';
+  let label=diff===0?'前月と同額':diff>0?`前月より +${diff.toLocaleString()}円${pct}`:`前月より ${diff.toLocaleString()}円${pct}`;
+  box.style.display='block';
+  box.style.background=diff>0?'#e8f5f1':diff<0?'#fdecea':'#f5f5f5';
+  box.style.color=diff>0?'#1a7a5e':diff<0?'#c0392b':'#555';
+  box.textContent=(diff>0?'↑ ':diff<0?'↓ ':'→ ')+label;
+}
+
+function v(id){ return (document.getElementById(id)?.value||'').trim(); }
+
+async function submitReport(){
+  let facility=v('facilityName'), manager=v('managerName'), date=v('reportDate');
+  if(!facility||!manager||!date){ showToast('施設名・氏名・日付を入力してください'); return; }
+
+  let absent=getAbsentList();
+  let prev=Number(v('sales_prev')||0), fore=Number(v('sales_fore')||0);
+
+  let data={
+    date, facility, manager,
+    staffActual:v('st_act'), staffAbsent:v('st_abs'),
+    absentStaff:absent, staffHandling:getChip('grpHandling'),
+    healthIssues:v('health_n'), healthNotes:v('health_note'),
+    incidentStatus:getChip('grpIncident'), incidentNotes:v('incident_note'),
+    salesPrev:prev, salesForecast:fore, salesDiff:fore-prev,
+    unpaidCount:v('unpaid'), salesNotes:v('sales_note'),
+    summaryNotes:v('summary_note'),
+    goodNote:v('good_note'),
+    improveNote:v('improve_note')
+  };
+
+  if(facility==='デイサービスポトス'){
+    data.type='day'; data.dsCapacity=v('ds_cap'); data.dsActual=v('ds_act'); data.dsCancel=v('ds_can');
+  } else if(facility==='ナーシングホームポトス'){
+    data.type='nursing'; data.cxCapacity=v('nh_cap'); data.cxResidents=v('nh_res'); data.cxKaigo=v('nh_kai'); data.cxKango=v('nh_kan');
+  } else {
+    data.type='sunrista'; data.cxCapacity=v('sr_cap'); data.cxResidents=v('sr_res'); data.cxKaigo=v('sr_kai'); data.cxKango=v('sr_kan');
+  }
+
+  let btn=document.getElementById('submitBtn');
+  btn.disabled=true;
+  btn.innerHTML='<span>送信中...</span>';
+
+  let gasUrl='https://script.google.com/macros/s/AKfycbzmxyjurzXWOh-NjD_xJfjF0X9YwrA7T27rOYP_4B_3KaZG1mTZlwG8GJ00yVC1Ka6l/exec';
+  let sheetOk=false;
+  if(gasUrl){
+    try{
+      await fetch(gasUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+      sheetOk=true;
+    }catch(e){ console.log(e); }
+  }
+
+  reports=reports.filter(r=>r.facility!==facility);
+  reports.push(data);
+
+  btn.style.display='none';
+  let sb=document.getElementById('successBox');
+  document.getElementById('successSub').textContent =
+    gasUrl ? (sheetOk?'スプレッドシートへの記録も完了しました ✅':'⚠️ シートへの送信に失敗しました') :
+    '※スプレッドシート連携は設定タブで設定できます';
+  sb.style.display='block';
+  sb.scrollIntoView({behavior:'smooth'});
+}
+
+function resetForm(){
+  document.getElementById('facilityName').value='';
+  document.getElementById('managerName').value='';
+  ['secDay','secNursing','secSunrista'].forEach(id=>document.getElementById(id).style.display='none');
+  ['ds_cap','ds_act','ds_can','nh_cap','nh_res','nh_kai','nh_kan','sr_cap','sr_res','sr_kai','sr_kan'].forEach(id=>{ let el=document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('st_act').value='';
+  document.getElementById('st_abs').value='0';
+  document.getElementById('absentList').innerHTML='';
+  document.getElementById('absentSection').style.display='none';
+  document.getElementById('health_n').value='0';
+  document.getElementById('health_note').value='';
+  document.getElementById('incident_note').value='';
+  document.getElementById('incidentDetail').style.display='none';
+  document.getElementById('sales_prev').value='';
+  document.getElementById('sales_fore').value='';
+  document.getElementById('diffBox').style.display='none';
+  document.getElementById('unpaid').value='0';
+  document.getElementById('sales_note').value='';
+  document.getElementById('summary_note').value='';
+  document.getElementById('good_note').value='';
+  document.getElementById('improve_note').value='';
+  // チップリセット
+  pickChip(document.querySelector('#grpHandling .chip'), 'grpHandling');
+  pickChip(document.querySelector('#grpIncident .chip'), 'grpIncident');
+  let btn=document.getElementById('submitBtn');
+  btn.style.display='flex'; btn.disabled=false;
+  btn.innerHTML='<span>📤</span><span>日報を送信する</span>';
+  document.getElementById('successBox').style.display='none';
+  window.scrollTo(0,0);
+}
+
+function renderSummary(){
+  if(!reports.length){
+    document.getElementById('facList').innerHTML='<div class="empty-msg">まだ日報が提出されていません</div>';
+    ['sum_u','sum_a','sum_i','sum_s'].forEach(id=>document.getElementById(id).textContent='—');
+    return;
+  }
+  let tu=0,ta=0,ti=0,ts=0,html='';
+  reports.forEach(r=>{
+    let u=r.type==='day'?r.dsActual:r.cxResidents;
+    let hasI=r.incidentStatus&&r.incidentStatus!=='なし';
+    tu+=parseInt(u||0); ta+=parseInt(r.staffAbsent||0);
+    if(hasI) ti++; ts+=parseInt(r.salesForecast||0);
+    let abNames=r.absentStaff&&r.absentStaff.length>0?'欠勤：'+r.absentStaff.map(s=>s.name).join('、'):'';
+    let tc=r.facility==='デイサービスポトス'?'ftag-day':r.facility==='ナーシングホームポトス'?'ftag-nursing':'ftag-sun';
+    let badge=hasI?'<span class="badge badge-err">事故・ヒヤリ</span>':parseInt(r.staffAbsent)>0?'<span class="badge badge-warn">欠勤あり</span>':'<span class="badge badge-ok">異常なし</span>';
+    html+=`<div class="fac-row"><div><span class="ftag ${tc}">${r.facility}</span><div class="fac-sub">${r.manager}　利用者 ${u||0}名${abNames?' / '+abNames:''}</div></div>${badge}</div>`;
+  });
+  document.getElementById('facList').innerHTML=html;
+  document.getElementById('sum_u').textContent=tu+'名';
+  document.getElementById('sum_a').textContent=ta+'名';
+  document.getElementById('sum_i').textContent=ti+'件';
+  document.getElementById('sum_s').textContent=ts.toLocaleString()+'円';
+}
+
+function loadGasUrl(){
+  let url=localStorage.getItem('GAS_URL')||'';
+  document.getElementById('gasUrlInput').value=url;
+  document.getElementById('gasStatus').textContent=url?'✅ URL設定済み':'未設定';
+}
+function saveGasUrl(){
+  let url=document.getElementById('gasUrlInput').value.trim();
+  localStorage.setItem('GAS_URL',url);
+  document.getElementById('gasStatus').textContent=url?'✅ 保存しました！':'URLを削除しました';
+  showToast(url?'URLを保存しました':'URLを削除しました');
+}
+
+function showToast(msg){
+  let t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+</script>
+</body>
+</html>
